@@ -1,10 +1,20 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { BullModule } from '@nestjs/bullmq';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'crypto';
 import { AppController } from './app.controller';
+import { AuthModule } from '@libs/auth';
+import {
+    UsersModule,
+    RolesModule,
+    UserModel,
+    RoleModel,
+} from '@libs/user-role';
+import { CommnonExceptionsFilter, ResponseInterceptor } from '@libs/utils';
+import { MailModule } from '@libs/mail';
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -58,7 +68,7 @@ const isProd = process.env.NODE_ENV === 'production';
         database: config.get<string>('DB_NAME'),
         synchronize: false,
         logging: false,
-        models: [],
+        models: [UserModel, RoleModel],
         }),
     }),
     BullModule.forRootAsync({
@@ -71,8 +81,15 @@ const isProd = process.env.NODE_ENV === 'production';
         },
         }),
     }),
+    AuthModule,
+    UsersModule,
+    RolesModule,
+    MailModule,
     ],
     controllers: [AppController],
-    providers: [],
+    providers: [
+    { provide: APP_FILTER, useClass: CommnonExceptionsFilter },
+    { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+    ],
 })
 export class AppModule {}
